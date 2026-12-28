@@ -1,0 +1,41 @@
+{
+  "user_location": "Florida",
+  "remote_only_or_local": true,
+  "local_keywords": ["florida", "fl", "orlando", "casselberry", "remote", "united states", "us", "usa", "anywhere"],
+  "excluded_locations": ["europe only", "uk only", "emea", "apac", "canada only", "must reside in ca", "must reside in ny"],
+  "role_buckets": {
+    "Support": [
+      "technical support", "application support", "support specialist",
+      "support engineer", "service desk", "help desk", "saas support", "customer support engineer"
+    ],
+    "QA & UAT": [
+      "qa analyst", "quality assurance", "manual qa", "qa tester",
+      "uat", "software tester", "test analyst", "test technician"
+    ],
+    "Operations & IT": [
+      "implementation specialist", "onboarding specialist", "it analyst",
+      "systems analyst", "data analyst", "application analyst", "operations analyst"
+    ],
+    "Junior Dev": [
+      "junior developer", "associate software", "entry level software",
+      "junior python", "junior engineer", "apprentice", "software engineer i"
+    ]
+  },
+  "skills": [
+    "python", "flask", "fastapi", "sql", "sqlite", "pytest", "git",
+    "rest api", "html", "css", "javascript", "troubleshooting",
+    "ticketing", "zendesk", "jira", "qa", "uat", "debugging", "linux"
+  ],
+  "disqualify_title_keywords": [
+    "senior", "sr.", "sr ", "staff", "principal", "lead", "director",
+    "vp ", "head of", "architect", "manager", "distinguished", "iii", "iv"
+  ],
+  "max_required_years": 3,
+  "sources": {
+    "remotive": true,
+    "arbeitnow": true,
+    "greenhouse_boards": ["gitlab", "zapier", "datadog", "figma", "twilio", "cloudflare", "hubspot", "gusto"],
+    "lever_boards": ["spotify", "palantir", "plaid", "ro"],
+    "ashby_boards": ["linear", "notion", "ramp", "vercel"]
+  }
+}

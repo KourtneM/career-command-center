@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Career Command Center · Olive & Gold</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F8F7F4;
+      --surface: #FFFFFF;
+      --surface-warm: #FBF9F2;
+      --sidebar: #1C241B;
+      --sidebar-text: #E5E8E2;
+      --sidebar-muted: #98A395;
+      --olive: #3F4F38;
+      --olive-hover: #32402C;
+      --sage-soft: #E8ECE4;
+      --gold: #C4A459;
+      --gold-soft: rgba(196, 164, 89, 0.14);
+      --border: #E5E7E0;
+      --text: #1F241E;
+      --muted: #666B62;
+      --shadow: 0 12px 32px rgba(28, 36, 27, 0.06);
+    }
+    [data-theme="dark"] {
+      --bg: #111511;
+      --surface: #181E17;
+      --surface-warm: #1C221A;
+      --sidebar: #0D110D;
+      --border: #283126;
+      --sage-soft: #232C21;
+      --text: #ECEFE9;
+      --muted: #9AA396;
+      --gold: #D4B66A;
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+      transition: background 0.2s, color 0.2s;
+    }
+    aside {
+      width: 248px;
+      background: var(--sidebar);
+      color: var(--sidebar-text);
+      padding: 28px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: fixed;
+      inset: 0 auto 0 0;
+      border-right: 1px solid rgba(255,255,255,0.06);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 10px 28px; }
+    .monogram {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, #3F4F38, #283324);
+      border: 1px solid rgba(196,164,89,0.5);
+      display: grid; place-items: center; color: var(--gold); font-family: 'Newsreader', serif; font-size: 18px;
+    }
+    .brand h1 { font-size: 14px; font-weight: 600; letter-spacing: 0.02em; }
+    .brand span { font-size: 11px; color: var(--sidebar-muted); display: block; }
+    nav { display: flex; flex-direction: column; gap: 4px; }
+    .nav-btn {
+      background: transparent; border: none; color: var(--sidebar-muted);
+      text-align: left; padding: 10px 12px; border-radius: 8px;
+      font-size: 13.5px; font-weight: 500; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+      border-left: 2px solid transparent; transition: all 0.15s;
+    }
+    .nav-btn:hover { color: #fff; background: rgba(255,255,255,0.05); }
+    .nav-btn.active { color: #fff; background: rgba(196,164,89,0.12); border-left-color: var(--gold); }
+    .sidebar-footer { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .ghost-btn {
+      background: rgba(255,255,255,0.06); color: var(--sidebar-text); border: 1px solid rgba(255,255,255,0.1);
+      padding: 8px 12px; border-radius: 8px; font-size: 12.5px; cursor: pointer; text-align: left;
+    }
+    .ghost-btn:hover { background: rgba(255,255,255,0.12); }
+
+    main { margin-left: 248px; flex: 1; padding: 32px 44px 80px; max-width: 1240px; }
+    .scripture-header {
+      background: var(--surface-warm);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--gold);
+      border-radius: 12px;
+      padding: 22px 26px;
+      margin-bottom: 28px;
+      transition: all 0.2s;
+    }
+    .scripture-header.collapsed { padding: 12px 20px; }
+    .scripture-header.collapsed .scripture-body { display: none; }
+    .scripture-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .scripture-header.collapsed .scripture-top { margin-bottom: 0; }
+    .scripture-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--gold); font-weight: 600; }
+    .scripture-text { font-family: 'Newsreader', serif; font-style: italic; font-size: 19px; line-height: 1.55; color: var(--text); margin-bottom: 6px; }
+    .scripture-ref { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+    .topbar h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+    .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      padding: 9px 15px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text); transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--gold); }
+    .btn-primary { background: var(--olive); color: #fff; border-color: var(--olive); }
+    .btn-primary:hover { background: var(--olive-hover); border-color: var(--olive-hover); }
+    .kbd { font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 2px 6px; border-radius: 4px; background: var(--sage-soft); color: var(--muted); }
+
+    .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+    .kpi label { font-size: 11.5px; color: var(--muted); display: block; margin-bottom: 6px; }
+    .kpi strong { font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 600; }
+
+    .filters { display: flex; gap: 8px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+    .pill {
+      padding: 6px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+      border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer;
+    }
+    .pill.active { background: var(--olive); color: #fff; border-color: var(--olive); }
+    .search-input {
+      margin-left: auto; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 13px; width: 230px;
+    }
+
+    .apply-banner {
+      display: none; align-items: center; justify-content: space-between;
+      background: var(--gold-soft); border: 1px solid var(--gold);
+      border-radius: 10px; padding: 12px 18px; margin-bottom: 20px; font-size: 13.5px;
+    }
+    .apply-banner.show { display: flex; }
+
+    .job-list { display: flex; flex-direction: column; gap: 12px; }
+    .job-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; gap: 20px;
+      transition: border-color 0.15s, transform 0.15s; cursor: pointer;
+    }
+    .job-card:hover { border-color: var(--gold); transform: translateY(-1px); }
+    .job-title { font-size: 15.5px; font-weight: 600; margin-bottom: 4px; }
+    .job-meta { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+    .skills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .skill-tag { font-size: 11.5px; padding: 3px 8px; border-radius: 6px; background: var(--sage-soft); color: var(--text); }
+    .job-right { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+    .score-badge {
+      font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600;
+      color: var(--gold); border: 1px solid var(--gold); background: var(--gold-soft);
+      padding: 5px 10px; border-radius: 999px;
+    }
+
+    .skeleton {
+      height: 92px; border-radius: 12px;
+      background: linear-gradient(90deg, var(--surface) 25%, var(--sage-soft) 50%, var(--surface) 75%);
+      background-size: 200% 100%; animation: shimmer 1.2s infinite;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; justify-content: flex-end; z-index: 40;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: 440px; max-width: 100%; background: var(--surface); height: 100%;
+      padding: 28px; overflow-y: auto; border-left: 1px solid var(--border); box-shadow: var(--shadow);
+    }
+    .drawer h3 { font-size: 18px; margin-bottom: 4px; }
+    .drawer-section { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
+    .drawer-section h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; }
+    .bar-row { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+    .bar-track { height: 6px; background: var(--sage-soft); border-radius: 99px; margin-bottom: 10px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--gold); border-radius: 99px; }
+    textarea, select {
+      width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-family: inherit; font-size: 13px;
+    }
+    .timeline { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; }
+    .timeline li { padding-left: 12px; border-left: 2px solid var(--gold); }
+    .timeline span { display: block; font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+    .cmd-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; place-items: start center; padding-top: 14vh; z-index: 50;
+    }
+    .cmd-backdrop.open { display: grid; }
+    .cmd-box {
+      width: 480px; max-width: 92%; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden; box-shadow: var(--shadow);
+    }
+    .cmd-box input { width: 100%; padding: 14px 16px; border: none; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); font-size: 14px; outline: none; }
+    .cmd-item { padding: 11px 16px; font-size: 13.5px; cursor: pointer; display: flex; justify-content: space-between; }
+    .cmd-item:hover { background: var(--sage-soft); }
+
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; background: var(--sidebar); color: #fff;
+      padding: 12px 16px; border-radius: 10px; border: 1px solid rgba(196,164,89,0.4);
+      font-size: 13px; display: none; align-items: center; gap: 12px; z-index: 60;
+    }
+    .toast.show { display: flex; }
+    .toast button { background: transparent; border: none; color: var(--gold); font-weight: 600; cursor: pointer; }
+
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+    th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .status-pill { padding: 3px 9px; border-radius: 999px; font-size: 11.5px; background: var(--sage-soft); font-weight: 500; text-transform: capitalize; }
+
+    @media (max-width: 900px) {
+      aside { position: static; width: 100%; height: auto; }
+      body { flex-direction: column; }
+      main { margin-left: 0; padding: 20px; }
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div>
+      <div class="brand">
+        <div class="monogram">G</div>
+        <div>
+          <h1>Career Command</h1>
+          <span>Olive & Gold Edition</span>
+        </div>
+      </div>
+      <nav>
+        <button class="nav-btn active" onclick="switchView('discover', this)">Discover Matches</button>
+        <button class="nav-btn" onclick="switchView('pipeline', this)">My Applications</button>
+        <button class="nav-btn" onclick="switchView('analytics', this)">Funnel Analytics</button>
+        <button class="nav-btn" onclick="window.open('/docs', '_blank')">FastAPI Docs ↗</button>
+      </nav>
+    </div>
+    <div class="sidebar-footer">
+      <button class="ghost-btn" onclick="toggleTheme()" id="themeBtn">◐ Deep Forest Mode</button>
+      <button class="ghost-btn" onclick="openCmd()">⌘K Command Menu</button>
+      <button class="ghost-btn" onclick="window.location='/api/export/csv'">↓ Export CSV</button>
+    </div>
+  </aside>
+
+  <main>
+    <section class="scripture-header" id="scriptureBox">
+      <div class="scripture-top">
+        <span class="scripture-label" id="verseTheme">Daily Encouragement</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" style="padding:4px 9px;font-size:11.5px;" onclick="loadVerse(verseOffset + 1)">Next Verse</button>
+          <button class="btn" style="padding:4px 9px;font-size:11.5px;" onclick="toggleFocus()" id="focusBtn">Focus Mode</button>
+        </div>
+      </div>
+      <div class="scripture-body">
+        <p class="scripture-text" id="verseText">Loading today's encouragement...</p>
+        <div class="scripture-ref" id="verseRef"></div>
+      </div>
+    </section>
+
+    <div class="apply-banner" id="applyBanner">
+      <span id="applyBannerText">Did you finish applying?</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-primary" onclick="confirmApplied()">Mark Applied</button>
+        <button class="btn" onclick="dismissBanner()">Dismiss</button>
+      </div>
+    </div>
+
+    <div class="topbar">
+      <h2 id="viewTitle">Discover Eligible Roles</h2>
+      <div class="actions">
+        <button class="btn" onclick="seedDemo()">Load Demo Data</button>
+        <button class="btn btn-primary" onclick="syncLiveJobs()">Sync Live ATS Jobs</button>
+      </div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi"><label>Eligible Matches</label><strong id="kpiTotal">0</strong></div>
+      <div class="kpi"><label>Applications Logged</label><strong id="kpiApplied">0</strong></div>
+      <div class="kpi"><label>Response Rate</label><strong id="kpiRate">0%</strong></div>
+      <div class="kpi"><label>Avg Match Score</label><strong id="kpiAvg">0%</strong></div>
+    </div>
+
+    <div id="discoverView">
+      <div class="filters">
+        <button class="pill active" onclick="setBucket('All', this)">All Buckets</button>
+        <button class="pill" onclick="setBucket('Support', this)">Support</button>
+        <button class="pill" onclick="setBucket('QA & UAT', this)">QA & UAT</button>
+        <button class="pill" onclick="setBucket('Operations & IT', this)">Operations & IT</button>
+        <button class="pill" onclick="setBucket('Junior Dev', this)">Junior Dev</button>
+        <input class="search-input" id="searchInput" placeholder="Search title, company, skill..." oninput="renderJobs()" />
+      </div>
+      <div class="job-list" id="jobList"></div>
+    </div>
+
+    <div id="pipelineView" style="display:none;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Role</th><th>Company</th><th>Bucket</th><th>Match</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody id="pipelineBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="analyticsView" style="display:none;">
+      <div class="kpi" style="margin-bottom:16px;">
+        <label>Top Matched Skills Across Eligible Roles</label>
+        <div id="topSkillsWrap" style="margin-top:12px;"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="if(event.target===this) closeDrawer()">
+    <div class="drawer" id="drawerContent"></div>
+  </div>
+
+  <div class="cmd-backdrop" id="cmdBackdrop" onclick="if(event.target===this) closeCmd()">
+    <div class="cmd-box">
+      <input id="cmdInput" placeholder="Type a command..." readonly />
+      <div class="cmd-item" onclick="closeCmd(); syncLiveJobs();"><span>Sync Live ATS Jobs</span><span class="kbd">API</span></div>
+      <div class="cmd-item" onclick="closeCmd(); seedDemo();"><span>Load Demo Sample Jobs</span><span class="kbd">DEMO</span></div>
+      <div class="cmd-item" onclick="closeCmd(); toggleTheme();"><span>Toggle Light / Deep Forest Mode</span><span class="kbd">THEME</span></div>
+      <div class="cmd-item" onclick="closeCmd(); toggleFocus();"><span>Toggle Scripture Focus Mode</span><span class="kbd">FOCUS</span></div>
+      <div class="cmd-item" onclick="closeCmd(); window.location='/api/export/csv';"><span>Export Application Log (CSV)</span><span class="kbd">CSV</span></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">
+    <span id="toastMsg"></span>
+    <button id="toastUndo" style="display:none;">Undo</button>
+  </div>
+
+  <script>
+    let allJobs = [];
+    let currentBucket = 'All';
+    let verseOffset = 0;
+    let pendingApplyJob = null;
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    async function loadVerse(offset = 0) {
+      verseOffset = offset;
+      const res = await fetch(`/api/verse-of-the-day?offset=${offset}`);
+      const data = await res.json();
+      document.getElementById('verseTheme').textContent = `Daily Encouragement · ${data.theme}`;
+      document.getElementById('verseText').textContent = `“${data.text}”`;
+      document.getElementById('verseRef').textContent = `— ${data.reference} (${data.translation})`;
+    }
+
+    async function loadData() {
+      const [jobsRes, anaRes] = await Promise.all([fetch('/api/jobs'), fetch('/api/analytics')]);
+      allJobs = await jobsRes.json();
+      const ana = await anaRes.json();
+      document.getElementById('kpiTotal').textContent = ana.total_jobs;
+      document.getElementById('kpiApplied').textContent = ana.applied_total;
+      document.getElementById('kpiRate').textContent = `${ana.response_rate}%`;
+      document.getElementById('kpiAvg').textContent = `${ana.avg_match_score}%`;
+      renderJobs();
+      renderPipeline();
+      renderAnalytics(ana);
+    }
+
+    function renderJobs() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase();
+      const filtered = allJobs.filter(j => {
+        const bOk = currentBucket === 'All' || j.bucket === currentBucket;
+        const qOk = !q || `${j.title} ${j.company} ${j.location} ${(j.matched_skills||[]).join(' ')}`.toLowerCase().includes(q);
+        return bOk && qOk;
+      });
+      const el = document.getElementById('jobList');
+      if (!filtered.length) {
+        el.innerHTML = `<div class="kpi" style="text-align:center;padding:36px;color:var(--muted);">No jobs yet. Click <strong>Sync Live ATS Jobs</strong> or <strong>Load Demo Data</strong> above to populate your dashboard.</div>`;
+        return;
+      }
+      el.innerHTML = filtered.map(j => `
+        <div class="job-card" onclick="openDrawer(${j.id})">
+          <div>
+            <div class="job-title">${esc(j.title)}</div>
+            <div class="job-meta">${esc(j.company)} · ${esc(j.location)} · ${esc(j.bucket)} · <span class="status-pill">${esc(j.status)}</span></div>
+            <div class="skills">${(j.matched_skills || []).map(s => `<span class="skill-tag">${esc(s)}</span>`).join('')}</div>
+          </div>
+          <div class="job-right" onclick="event.stopPropagation()">
+            <span class="score-badge">${j.match_score}%</span>
+            <button class="btn btn-primary" onclick="handleApply(${j.id})">View & Apply ↗</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderPipeline() {
+      const tracked = allJobs.filter(j => j.status !== 'new');
+      const body = document.getElementById('pipelineBody');
+      if (!tracked.length) {
+        body.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:28px;">No saved or applied jobs yet. Click any job to track it.</td></tr>`;
+        return;
+      }
+      body.innerHTML = tracked.map(j => `
+        <tr onclick="openDrawer(${j.id})" style="cursor:pointer;">
+          <td><strong>${esc(j.title)}</strong></td>
+          <td>${esc(j.company)}</td>
+          <td>${esc(j.bucket)}</td>
+          <td style="font-family:'JetBrains Mono',monospace;">${j.match_score}%</td>
+          <td><span class="status-pill">${esc(j.status)}</span></td>
+          <td onclick="event.stopPropagation()"><button class="btn" onclick="openDrawer(${j.id})">Audit Trail</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAnalytics(ana) {
+      const wrap = document.getElementById('topSkillsWrap');
+      if (!ana.top_skills.length) {
+        wrap.innerHTML = '<p style="color:var(--muted);font-size:13px;">Sync jobs to see which skills appear most often.</p>';
+        return;
+      }
+      const max = ana.top_skills[0].count || 1;
+      wrap.innerHTML = ana.top_skills.map(s => `
+        <div class="bar-row"><span>${esc(s.skill)}</span><span>${s.count} roles</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round((s.count/max)*100)}%"></div></div>
+      `).join('');
+    }
+
+    async function handleApply(id) {
+      const job = allJobs.find(j => j.id === id);
+      if (!job) return;
+      await fetch(`/api/jobs/${id}/click`, { method: 'POST' });
+      window.open(job.url, '_blank');
+      pendingApplyJob = job;
+      document.getElementById('applyBannerText').textContent = `Did you finish applying to ${job.title} at ${job.company}?`;
+      document.getElementById('applyBanner').classList.add('show');
+    }
+
+    async function confirmApplied() {
+      if (!pendingApplyJob) return;
+      const oldStatus = pendingApplyJob.status;
+      await changeStatus(pendingApplyJob.id, 'applied', oldStatus);
+      dismissBanner();
+    }
+
+    function dismissBanner() {
+      pendingApplyJob = null;
+      document.getElementById('applyBanner').classList.remove('show');
+    }
+
+    async function changeStatus(id, newStatus, oldStatus) {
+      await fetch(`/api/jobs/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus })
+      });
+      await loadData();
+      showToast(`Status updated to ${newStatus}`, async () => {
+        if (oldStatus) {
+          await fetch(`/api/jobs/${id}/status`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: oldStatus, detail: 'Undid status change' })
+          });
+          await loadData();
+        }
+      });
+    }
+
+    async function openDrawer(id) {
+      const job = allJobs.find(j => j.id === id);
+      if (!job) return;
+      const evRes = await fetch(`/api/jobs/${id}/events`);
+      const events = await evRes.json();
+      const bd = job.score_breakdown || {};
+      document.getElementById('drawerContent').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:start;gap:12px;">
+          <div><h3>${esc(job.title)}</h3><p style="font-size:13px;color:var(--muted);">${esc(job.company)} · ${esc(job.location)}</p></div>
+          <button class="btn" onclick="closeDrawer()">✕</button>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:8px;">
+          <button class="btn btn-primary" onclick="handleApply(${job.id})">Open Application ↗</button>
+          <select onchange="changeStatus(${job.id}, this.value, '${esc(job.status)}')" style="width:auto;">
+            ${['new','saved','applied','interviewing','offer','closed'].map(s => `<option value="${s}" ${job.status===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+        </div>
+        <div class="drawer-section">
+          <h4>Eligibility Score Breakdown (${job.match_score}%)</h4>
+          <div class="bar-row"><span>Location / Remote</span><span>${bd.location || 0}/30</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${((bd.location||0)/30)*100}%"></div></div>
+          <div class="bar-row"><span>Role Bucket Fit</span><span>${bd.role_fit || 0}/25</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${((bd.role_fit||0)/25)*100}%"></div></div>
+          <div class="bar-row"><span>Skill Overlap</span><span>${bd.skills || 0}/25</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${((bd.skills||0)/25)*100}%"></div></div>
+          <div class="bar-row"><span>Experience Level</span><span>${bd.experience || 0}/20</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${((bd.experience||0)/20)*100}%"></div></div>
+        </div>
+        <div class="drawer-section">
+          <h4>Snippet</h4>
+          <p style="font-size:13px;line-height:1.55;color:var(--muted);">${esc(job.description_snippet)}</p>
+        </div>
+        <div class="drawer-section">
+          <h4>Personal Notes</h4>
+          <textarea id="noteBox" rows="3" placeholder="Add interview dates or prep notes...">${esc(job.notes)}</textarea>
+          <button class="btn" style="margin-top:8px;" onclick="saveNote(${job.id})">Save Note</button>
+        </div>
+        <div class="drawer-section">
+          <h4>Audit Trail</h4>
+          <ul class="timeline">${events.map(e => `<li>${esc(e.detail)}<span>${esc(e.created_at)}</span></li>`).join('')}</ul>
+        </div>
+      `;
+      document.getElementById('drawerBackdrop').classList.add('open');
+    }
+
+    async function saveNote(id) {
+      const notes = document.getElementById('noteBox').value;
+      await fetch(`/api/jobs/${id}/notes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ notes })
+      });
+      await loadData();
+      openDrawer(id);
+      showToast('Note saved');
+    }
+
+    function closeDrawer() { document.getElementById('drawerBackdrop').classList.remove('open'); }
+
+    async function syncLiveJobs() {
+      document.getElementById('jobList').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+      const res = await fetch('/api/jobs/sync', { method: 'POST' });
+      const data = await res.json();
+      await loadData();
+      showToast(`Scanned ${data.scanned} live jobs · Added ${data.newly_added} eligible matches`);
+    }
+
+    async function seedDemo() {
+      const res = await fetch('/api/jobs/seed', { method: 'POST' });
+      const data = await res.json();
+      await loadData();
+      showToast(`Loaded ${data.seeded} demo jobs`);
+    }
+
+    function setBucket(bucket, btn) {
+      currentBucket = bucket;
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      renderJobs();
+    }
+
+    function switchView(view, btn) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('discoverView').style.display = view === 'discover' ? 'block' : 'none';
+      document.getElementById('pipelineView').style.display = view === 'pipeline' ? 'block' : 'none';
+      document.getElementById('analyticsView').style.display = view === 'analytics' ? 'block' : 'none';
+      const titles = { discover: 'Discover Eligible Roles', pipeline: 'My Application Pipeline', analytics: 'Funnel Analytics' };
+      document.getElementById('viewTitle').textContent = titles[view];
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      html.setAttribute('data-theme', next);
+      document.getElementById('themeBtn').textContent = next === 'dark' ? '☀ Warm Alabaster' : '◐ Deep Forest Mode';
+    }
+
+    function toggleFocus() {
+      const box = document.getElementById('scriptureBox');
+      box.classList.toggle('collapsed');
+      document.getElementById('focusBtn').textContent = box.classList.contains('collapsed') ? 'Show Verse' : 'Focus Mode';
+    }
+
+    function openCmd() { document.getElementById('cmdBackdrop').classList.add('open'); }
+    function closeCmd() { document.getElementById('cmdBackdrop').classList.remove('open'); }
+    window.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); }
+      if (e.key === 'Escape') { closeCmd(); closeDrawer(); }
+    });
+
+    function showToast(msg, undoFn = null) {
+      const t = document.getElementById('toast');
+      const u = document.getElementById('toastUndo');
+      document.getElementById('toastMsg').textContent = msg;
+      if (undoFn) {
+        u.style.display = 'inline';
+        u.onclick = () => { undoFn(); t.classList.remove('show'); };
+      } else {
+        u.style.display = 'none';
+      }
+      t.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove('show'), 4500);
+    }
+
+    loadVerse(0);
+    loadData();
+  </script>
+</body>
+</html>
