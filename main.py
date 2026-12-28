@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from database import init_db
-from routers import encouragement, jobs
+from routers import encouragement, gmail, jobs
 
 
 @asynccontextmanager
@@ -23,6 +23,7 @@ app = FastAPI(
 
 app.include_router(encouragement.router)
 app.include_router(jobs.router)
+app.include_router(gmail.router)
 
 static_dir = Path("static")
 if static_dir.exists():
