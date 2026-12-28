@@ -2,18 +2,18 @@ import json
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 DB_PATH = Path("career_command.db")
 
 
-def get_connection(db_path: Path = DB_PATH) -> sqlite3.Connection:
-    conn = sqlite3.connect(db_path)
+def get_connection(db_path: Optional[Path] = None) -> sqlite3.Connection:
+    conn = sqlite3.connect(db_path or DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
 
 
-def init_db(db_path: Path = DB_PATH) -> None:
+def init_db(db_path: Optional[Path] = None) -> None:
     with get_connection(db_path) as conn:
         conn.executescript(
             """
@@ -66,7 +66,7 @@ def log_event(
     )
 
 
-def upsert_job(job: Dict[str, Any], db_path: Path = DB_PATH) -> bool:
+def upsert_job(job: Dict[str, Any], db_path: Optional[Path] = None) -> bool:
     """Insert a new job if its URL is not already stored. Returns True if newly inserted."""
     with get_connection(db_path) as conn:
         existing = conn.execute(

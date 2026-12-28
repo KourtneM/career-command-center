@@ -1,6 +1,8 @@
 import asyncio
+import ssl
 from datetime import datetime, timezone
 from typing import Any, Dict, List
+import certifi
 import httpx
 
 from services.scorer import load_profile, score_job
@@ -10,9 +12,10 @@ HEADERS = {
 }
 
 
-async def fetch_greenhouse(client: httpx.AsyncClient, slug: str) -> List[Dict[str, Any]]:
-    url = f"[https://boards-api.greenhouse.io/v1/boards/](https://boards-api.greenhouse.io/v1/boards/){slug}/jobs?content=true"
-    resp = await client.get(url)
+async def fetch_greenhouse(client: httpx.AsyncClient, sem: asyncio.Semaphore, slug: str) -> List[Dict[str, Any]]:
+    url = f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true"
+    async with sem:
+        resp = await client.get(url)
     if resp.status_code != 200:
         return []
     jobs = []
@@ -32,9 +35,10 @@ async def fetch_greenhouse(client: httpx.AsyncClient, slug: str) -> List[Dict[st
     return jobs
 
 
-async def fetch_lever(client: httpx.AsyncClient, slug: str) -> List[Dict[str, Any]]:
-    url = f"[https://api.lever.co/v0/postings/](https://api.lever.co/v0/postings/){slug}?mode=json"
-    resp = await client.get(url)
+async def fetch_lever(client: httpx.AsyncClient, sem: asyncio.Semaphore, slug: str) -> List[Dict[str, Any]]:
+    url = f"https://api.lever.co/v0/postings/{slug}?mode=json"
+    async with sem:
+        resp = await client.get(url)
     if resp.status_code != 200:
         return []
     jobs = []
@@ -60,9 +64,10 @@ async def fetch_lever(client: httpx.AsyncClient, slug: str) -> List[Dict[str, An
     return jobs
 
 
-async def fetch_ashby(client: httpx.AsyncClient, slug: str) -> List[Dict[str, Any]]:
-    url = f"[https://api.ashbyhq.com/posting-api/job-board/](https://api.ashbyhq.com/posting-api/job-board/){slug}"
-    resp = await client.get(url)
+async def fetch_ashby(client: httpx.AsyncClient, sem: asyncio.Semaphore, slug: str) -> List[Dict[str, Any]]:
+    url = f"https://api.ashbyhq.com/posting-api/job-board/{slug}"
+    async with sem:
+        resp = await client.get(url)
     if resp.status_code != 200:
         return []
     jobs = []
@@ -82,9 +87,10 @@ async def fetch_ashby(client: httpx.AsyncClient, slug: str) -> List[Dict[str, An
     return jobs
 
 
-async def fetch_remotive(client: httpx.AsyncClient) -> List[Dict[str, Any]]:
-    url = "[https://remotive.com/api/remote-jobs?limit=60](https://remotive.com/api/remote-jobs?limit=60)"
-    resp = await client.get(url)
+async def fetch_remotive(client: httpx.AsyncClient, sem: asyncio.Semaphore) -> List[Dict[str, Any]]:
+    url = "https://remotive.com/api/remote-jobs?limit=60"
+    async with sem:
+        resp = await client.get(url)
     if resp.status_code != 200:
         return []
     jobs = []
@@ -104,9 +110,10 @@ async def fetch_remotive(client: httpx.AsyncClient) -> List[Dict[str, Any]]:
     return jobs
 
 
-async def fetch_arbeitnow(client: httpx.AsyncClient) -> List[Dict[str, Any]]:
-    url = "[https://www.arbeitnow.com/api/job-board-api](https://www.arbeitnow.com/api/job-board-api)"
-    resp = await client.get(url)
+async def fetch_arbeitnow(client: httpx.AsyncClient, sem: asyncio.Semaphore) -> List[Dict[str, Any]]:
+    url = "https://www.arbeitnow.com/api/job-board-api"
+    async with sem:
+        resp = await client.get(url)
     if resp.status_code != 200:
         return []
     jobs = []
@@ -129,19 +136,23 @@ async def fetch_arbeitnow(client: httpx.AsyncClient) -> List[Dict[str, Any]]:
 async def sync_all_sources() -> Dict[str, Any]:
     profile = load_profile()
     sources = profile.get("sources", {})
+    sem = asyncio.Semaphore(8)
+    ssl_ctx = ssl.create_default_context(cafile=certifi.where())
     tasks = []
 
-    async with httpx.AsyncClient(headers=HEADERS, timeout=12.0, follow_redirects=True) as client:
+    async with httpx.AsyncClient(
+        headers=HEADERS, timeout=15.0, follow_redirects=True, verify=ssl_ctx
+    ) as client:
         if sources.get("remotive"):
-            tasks.append(fetch_remotive(client))
+            tasks.append(fetch_remotive(client, sem))
         if sources.get("arbeitnow"):
-            tasks.append(fetch_arbeitnow(client))
+            tasks.append(fetch_arbeitnow(client, sem))
         for slug in sources.get("greenhouse_boards", []):
-            tasks.append(fetch_greenhouse(client, slug))
+            tasks.append(fetch_greenhouse(client, sem, slug))
         for slug in sources.get("lever_boards", []):
-            tasks.append(fetch_lever(client, slug))
+            tasks.append(fetch_lever(client, sem, slug))
         for slug in sources.get("ashby_boards", []):
-            tasks.append(fetch_ashby(client, slug))
+            tasks.append(fetch_ashby(client, sem, slug))
 
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
@@ -150,6 +161,7 @@ async def sync_all_sources() -> Dict[str, Any]:
     for res in results:
         if isinstance(res, Exception):
             source_errors += 1
+            print(f"[Job Sync] Source error: {type(res).__name__}: {res}")
         else:
             raw_jobs.extend(res)
 
@@ -166,6 +178,7 @@ async def sync_all_sources() -> Dict[str, Any]:
         if is_ok:
             eligible_jobs.append({**raw, **meta})
 
+    print(f"[Job Sync] Scanned {len(raw_jobs)} jobs, {len(eligible_jobs)} eligible, {source_errors} errors")
     return {
         "scanned": len(raw_jobs),
         "eligible": eligible_jobs,
