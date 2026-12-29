@@ -7,3 +7,5 @@ profile.json
 credentials.json
 token.json
 .DS_Store
+*.sqlite
+*.sqlite3

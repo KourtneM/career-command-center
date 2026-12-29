@@ -216,6 +216,17 @@
       .kpi-strip { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
+
+<style id="clean-ui-polish">
+  .card, .job-card, .stat-card {
+    border-radius: 14px !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03) !important;
+  }
+  button {
+    border-radius: 10px !important;
+  }
+</style>
+
 </head>
 <body>
   <aside>
@@ -230,13 +241,13 @@
       <nav>
         <button class="nav-btn active" onclick="switchView('discover', this)">Discover Matches</button>
         <button class="nav-btn" onclick="switchView('pipeline', this)">My Applications</button>
-        <button class="nav-btn" onclick="switchView('analytics', this)">Funnel Analytics</button>
+        <button class="nav-btn" onclick="switchView('analytics', this)">My Progress</button>
         <button class="nav-btn" onclick="window.open('/docs', '_blank')">FastAPI Docs ↗</button>
       </nav>
     </div>
     <div class="sidebar-footer">
       <button class="ghost-btn" onclick="toggleTheme()" id="themeBtn">◐ Deep Forest Mode</button>
-      <button class="ghost-btn" onclick="openCmd()">⌘K Command Menu</button>
+      <button class="ghost-btn" onclick="openCmd()" style="display: none;">⌘K Command Menu</button>
       <button class="ghost-btn" onclick="window.location='/api/export/csv'">↓ Export CSV</button>
     </div>
   </aside>
@@ -265,23 +276,24 @@
     </div>
 
     <div class="topbar">
-      <h2 id="viewTitle">Discover Eligible Roles</h2>
+      <h2 id="viewTitle">Explore Roles</h2>
       <div class="actions">
-        <button class="btn" onclick="seedDemo()">Load Demo Data</button>
-        <button class="btn btn-primary" onclick="syncLiveJobs()">Sync Live ATS Jobs</button>
+        <button class="btn" onclick="seedDemo()" style="display: none;">Load Demo Data</button>
+        <button id="sync-gmail-btn" class="btn" onclick="syncGmail()">Check Email</button>
+<button class="btn btn-primary" onclick="syncLiveJobs()">Find New Jobs</button>
       </div>
     </div>
 
     <div class="kpi-strip">
-      <div class="kpi"><label>Eligible Matches</label><strong id="kpiTotal">0</strong></div>
-      <div class="kpi"><label>Applications Logged</label><strong id="kpiApplied">0</strong></div>
+      <div class="kpi"><label>Job Matches</label><strong id="kpiTotal">0</strong></div>
+      <div class="kpi"><label>Applications Sent</label><strong id="kpiApplied">0</strong></div>
       <div class="kpi"><label>Response Rate</label><strong id="kpiRate">0%</strong></div>
       <div class="kpi"><label>Avg Match Score</label><strong id="kpiAvg">0%</strong></div>
     </div>
 
     <div id="discoverView">
       <div class="filters">
-        <button class="pill active" onclick="setBucket('All', this)">All Buckets</button>
+        <button class="pill active" onclick="setBucket('All', this)">All Roles</button>
         <button class="pill" onclick="setBucket('Support', this)">Support</button>
         <button class="pill" onclick="setBucket('QA & UAT', this)">QA & UAT</button>
         <button class="pill" onclick="setBucket('Operations & IT', this)">Operations & IT</button>
@@ -317,7 +329,7 @@
   <div class="cmd-backdrop" id="cmdBackdrop" onclick="if(event.target===this) closeCmd()">
     <div class="cmd-box">
       <input id="cmdInput" placeholder="Type a command..." readonly />
-      <div class="cmd-item" onclick="closeCmd(); syncLiveJobs();"><span>Sync Live ATS Jobs</span><span class="kbd">API</span></div>
+      <div class="cmd-item" onclick="closeCmd(); syncLiveJobs();"><span>Find New Jobs</span><span class="kbd">API</span></div>
       <div class="cmd-item" onclick="closeCmd(); seedDemo();"><span>Load Demo Sample Jobs</span><span class="kbd">DEMO</span></div>
       <div class="cmd-item" onclick="closeCmd(); toggleTheme();"><span>Toggle Light / Deep Forest Mode</span><span class="kbd">THEME</span></div>
       <div class="cmd-item" onclick="closeCmd(); toggleFocus();"><span>Toggle Scripture Focus Mode</span><span class="kbd">FOCUS</span></div>
@@ -371,7 +383,7 @@
       });
       const el = document.getElementById('jobList');
       if (!filtered.length) {
-        el.innerHTML = `<div class="kpi" style="text-align:center;padding:36px;color:var(--muted);">No jobs yet. Click <strong>Sync Live ATS Jobs</strong> or <strong>Load Demo Data</strong> above to populate your dashboard.</div>`;
+        el.innerHTML = `<div class="kpi" style="text-align:center;padding:36px;color:var(--muted);">No jobs yet. Click <strong>Find New Jobs</strong> or <strong>Load Demo Data</strong> above to populate your dashboard.</div>`;
         return;
       }
       el.innerHTML = filtered.map(j => `
@@ -549,7 +561,7 @@
       document.getElementById('discoverView').style.display = view === 'discover' ? 'block' : 'none';
       document.getElementById('pipelineView').style.display = view === 'pipeline' ? 'block' : 'none';
       document.getElementById('analyticsView').style.display = view === 'analytics' ? 'block' : 'none';
-      const titles = { discover: 'Discover Eligible Roles', pipeline: 'My Application Pipeline', analytics: 'Funnel Analytics' };
+      const titles = { discover: 'Explore Roles', pipeline: 'My Application Pipeline', analytics: 'My Progress' };
       document.getElementById('viewTitle').textContent = titles[view];
     }
 
@@ -591,5 +603,38 @@
     loadVerse(0);
     loadData();
   </script>
+<script>
+async function syncGmail(silent = false) {
+  const btn = document.getElementById("sync-gmail-btn");
+  if (!btn || btn.disabled) return;
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Checking Email...";
+  try {
+    const res = await fetch("/api/gmail/sync?days=30", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok) {
+      if (!silent) alert("Gmail sync failed: " + (data.detail || res.statusText));
+    } else {
+      if (!silent) {
+        alert(`Gmail sync complete! Scanned ${data.scanned_emails} emails, updated ${data.updated_jobs} job(s).`);
+      }
+      if (data.updated_jobs > 0) {
+        window.location.reload();
+      }
+    }
+  } catch (err) {
+    if (!silent) alert("Gmail sync error: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+}
+
+window.addEventListener("load", () => {
+  syncGmail(true);
+  setInterval(() => syncGmail(true), 15 * 60 * 1000);
+});
+</script>
 </body>
 </html>

@@ -1,11 +1,39 @@
+import email
+import imaplib
+import os
+from datetime import datetime, timedelta
+from email.header import decode_header
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from database import get_connection, log_event
 
-SCOPES = ["https://www.googleapis.com/auth/gmail.readonly"]
-CREDENTIALS_PATH = Path("credentials.json")
-TOKEN_PATH = Path("token.json")
+ENV_PATH = Path(".env")
+
+
+def load_local_env() -> None:
+    """Load key=value pairs from .env into os.environ if present."""
+    if not ENV_PATH.exists():
+        return
+    for line in ENV_PATH.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
+
+
+def decode_mime_header(raw_value: Optional[str]) -> str:
+    if not raw_value:
+        return ""
+    parts = decode_header(raw_value)
+    decoded = []
+    for text, charset in parts:
+        if isinstance(text, bytes):
+            decoded.append(text.decode(charset or "utf-8", errors="replace"))
+        else:
+            decoded.append(text)
+    return "".join(decoded)
 
 
 def classify_email(subject: str, snippet: str) -> Optional[str]:
@@ -32,68 +60,83 @@ def classify_email(subject: str, snippet: str) -> Optional[str]:
     return None
 
 
-def get_gmail_service():
-    from google.auth.transport.requests import Request
-    from google.oauth2.credentials import Credentials
-    from google_auth_oauthlib.flow import InstalledAppFlow
-    from googleapiclient.discovery import build
+def sync_gmail_outcomes(days: int = 30) -> Dict[str, Any]:
+    """Scan recent Gmail messages via read-only IMAP and update matching tracked jobs."""
+    load_local_env()
+    gmail_address = os.getenv("GMAIL_ADDRESS", "").strip()
+    app_password = os.getenv("GMAIL_APP_PASSWORD", "").replace(" ", "").strip()
 
-    if not CREDENTIALS_PATH.exists():
-        raise FileNotFoundError(
-            "Missing credentials.json. Download your Desktop OAuth client file from Google Cloud Console and place it in the project root."
+    if not gmail_address or not app_password:
+        raise ValueError(
+            "Missing GMAIL_ADDRESS or GMAIL_APP_PASSWORD in .env file."
         )
 
-    creds = None
-    if TOKEN_PATH.exists():
-        creds = Credentials.from_authorized_user_file(str(TOKEN_PATH), SCOPES)
-
-    if not creds or not creds.valid:
-        if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
-        else:
-            flow = InstalledAppFlow.from_client_secrets_file(str(CREDENTIALS_PATH), SCOPES)
-            creds = flow.run_local_server(port=0)
-        TOKEN_PATH.write_text(creds.to_json(), encoding="utf-8")
-
-    return build("gmail", "v1", credentials=creds)
-
-
-def sync_gmail_outcomes(days: int = 30) -> Dict[str, Any]:
-    """Scan recent Gmail messages and update matching tracked jobs."""
-    service = get_gmail_service()
-    query = f'newer_than:{days}d ("application" OR "interview" OR "applying" OR "candidate" OR "offer")'
-    resp = service.users().messages().list(userId="me", q=query, maxResults=50).execute()
-    messages = resp.get("messages", [])
-
+    since_date = (datetime.now() - timedelta(days=days)).strftime("%d-%b-%Y")
     updates: List[Dict[str, str]] = []
-    with get_connection() as conn:
-        jobs = conn.execute("SELECT id, company, title, status FROM jobs").fetchall()
+    scanned = 0
 
-        for msg in messages:
-            detail = service.users().messages().get(
-                userId="me", id=msg["id"], format="metadata", metadataHeaders=["Subject", "From"]
-            ).execute()
-            headers = {h["name"].lower(): h["value"] for h in detail.get("payload", {}).get("headers", [])}
-            subject = headers.get("subject", "")
-            sender = headers.get("from", "")
-            snippet = detail.get("snippet", "")
+    with imaplib.IMAP4_SSL("imap.gmail.com", 993) as mail:
+        mail.login(gmail_address, app_password)
+        mail.select("INBOX", readonly=True)
 
-            new_status = classify_email(subject, snippet)
-            if not new_status:
-                continue
+        status, data = mail.search(None, f'(SINCE "{since_date}")')
+        if status != "OK" or not data or not data[0]:
+            return {"scanned_emails": 0, "updated_jobs": 0, "updates": []}
 
-            haystack = f"{sender} {subject} {snippet}".lower()
-            for job in jobs:
-                company_l = (job["company"] or "").lower().strip()
-                if len(company_l) >= 3 and company_l in haystack and job["status"] != new_status:
-                    conn.execute("UPDATE jobs SET status = ? WHERE id = ?", (new_status, job["id"]))
-                    log_event(
-                        conn,
-                        job["id"],
-                        "gmail_sync",
-                        f"Gmail detected '{new_status}' from: {subject[:80]}",
-                    )
-                    updates.append({"company": job["company"], "title": job["title"], "status": new_status})
-                    break
+        msg_ids = data[0].split()[-100:]
+        scanned = len(msg_ids)
 
-    return {"scanned_emails": len(messages), "updated_jobs": len(updates), "updates": updates}
+        with get_connection() as conn:
+            jobs = conn.execute("SELECT id, company, title, status FROM jobs").fetchall()
+
+            for msg_id in reversed(msg_ids):
+                res, msg_data = mail.fetch(
+                    msg_id,
+                    "(BODY.PEEK[HEADER.FIELDS (SUBJECT FROM)] BODY.PEEK[TEXT]<0.800>)",
+                )
+                if res != "OK" or not msg_data:
+                    continue
+
+                header_bytes = b""
+                snippet_bytes = b""
+                for part in msg_data:
+                    if isinstance(part, tuple):
+                        meta = part[0].decode("utf-8", errors="ignore").upper()
+                        if "HEADER" in meta:
+                            header_bytes = part[1]
+                        else:
+                            snippet_bytes = part[1]
+
+                parsed = email.message_from_bytes(header_bytes)
+                subject = decode_mime_header(parsed.get("Subject"))
+                sender = decode_mime_header(parsed.get("From"))
+                snippet = snippet_bytes.decode("utf-8", errors="ignore")
+
+                new_status = classify_email(subject, snippet)
+                if not new_status:
+                    continue
+
+                haystack = f"{sender} {subject} {snippet}".lower()
+                for job in jobs:
+                    company_l = (job["company"] or "").lower().strip()
+                    if len(company_l) >= 3 and company_l in haystack and job["status"] != new_status:
+                        conn.execute(
+                            "UPDATE jobs SET status = ? WHERE id = ?",
+                            (new_status, job["id"]),
+                        )
+                        log_event(
+                            conn,
+                            job["id"],
+                            "gmail_sync",
+                            f"Gmail detected '{new_status}' from: {subject[:80]}",
+                        )
+                        updates.append(
+                            {
+                                "company": job["company"],
+                                "title": job["title"],
+                                "status": new_status,
+                            }
+                        )
+                        break
+
+    return {"scanned_emails": scanned, "updated_jobs": len(updates), "updates": updates}
